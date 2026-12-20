@@ -2,12 +2,12 @@
 module.exports = {
     // Lista com os IDs dos Administradores do Bot
     idsAdms: [
-        "100150668173445@s.whatsapp.net", // ADM 1
-        "252681650237498@s.whatsapp.net", // ADM 2
-        "23786844243327@s.whatsapp.net", // ADM 3
-        "44462122229775@s.whatsapp.net", // ADM 4
-        "146374582624423@s.whatsapp.net", // ADM 5
-        "237868442243327@s.whatsapp.net", // ADM 6
+        "", // ADM 1
+        "", // ADM 2
+        "", // ADM 3
+        "", // ADM 4
+        "", // ADM 5
+        "", // ADM 6
         "", // ADM 7
         "", // ADM 8
         "", // ADM 9
