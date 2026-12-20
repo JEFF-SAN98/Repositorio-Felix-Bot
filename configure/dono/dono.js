@@ -4,5 +4,5 @@ module.exports = {
     nomeDono: "Jeffy Argyle",
     
     // ID de controle do Dono do Bot
-    idDono: "237868442243327@s.whatsapp.net" 
+    idDono: "" 
 };
