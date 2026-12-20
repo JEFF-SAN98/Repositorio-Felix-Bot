@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOKU-BOT • Cliente Som da Figurinha</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Segoe UI, Roboto, Arial, sans-serif;
+      background: #0b141a;
+      color: #e9edef;
+    }
+    .topo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0;
+      color: #00a884;
+    }
+    .destino-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .destino-box input {
+      background: #111b21;
+      border: 1px solid #222e35;
+      color: #e9edef;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 280px;
+      outline: none;
+    }
+    .destino-box input:focus {
+      border-color: #00a884;
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .sticker-card {
+      position: relative;
+      width: 210px;
+      border-radius: 14px;
+      background: #111b21;
+      border: 1px solid #222e35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .sticker-card:hover {
+      border-color: #00a884;
+    }
+    .sticker-preview {
+      position: relative;
+      width: 175px;
+      height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sticker-preview img {
+      max-width: 165px;
+      max-height: 165px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .sound-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(11, 20, 26, 0.85);
+      color: #e9edef;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      line-height: 1;
+      user-select: none;
+    }
+    .sticker-card.playing {
+      border-color: #25d366;
+      box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.25);
+    }
+    .btn-zap {
+      width: 100%;
+      background: #00a884;
+      color: #0b141a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-zap:hover {
+      background: #06cf9c;
+    }
+    .btn-zap:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .vazio {
+      color: #8696a0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topo">
+    <h1>Som da figurinha • Cliente Local</h1>
+    <div class="destino-box">
+      <input
+        id="chatDestino"
+        type="text"
+        placeholder="JID destino (ex: 120363...@g.us) ou vazio = último"
+      />
+    </div>
+  </div>
+
+  <div id="lista" class="grid">
+    <div class="vazio">Aguardando figurinhas geradas pelo /figaudio...</div>
+  </div>
+
+  <script>
+    const listaEl = document.getElementById('lista');
+    const chatDestinoEl = document.getElementById('chatDestino');
+    let audioAtual = null;
+    let cardAtual = null;
+    const idsRenderizados = new Set();
+
+    chatDestinoEl.value = localStorage.getItem('figaudio_chat_destino') || '';
+    chatDestinoEl.addEventListener('input', () => {
+      localStorage.setItem('figaudio_chat_destino', chatDestinoEl.value.trim());
+    });
+
+    function pararAtual() {
+      if (audioAtual) {
+        audioAtual.pause();
+        audioAtual.currentTime = 0;
+        audioAtual = null;
+      }
+      if (cardAtual) {
+        cardAtual.classList.remove('playing');
+        const badge = cardAtual.querySelector('.sound-badge');
+        if (badge) badge.textContent = '🔇';
+        cardAtual = null;
+      }
+    }
+
+    function tocarItem(item, card, badge) {
+      if (!item.audioBase64) return;
+      const mesmo = cardAtual === card && audioAtual && !audioAtual.paused;
+      pararAtual();
+      if (mesmo) return;
+
+      const audio = new Audio(`data:audio/ogg;base64,${item.audioBase64}`);
+      audioAtual = audio;
+      cardAtual = card;
+      card.classList.add('playing');
+      badge.textContent = '🔊';
+
+      audio.play().catch(() => {});
+      audio.onended = () => pararAtual();
+    }
+
+    async function mandarParaWhatsapp(item, botao) {
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = 'Enviando...';
+
+      try {
+        const resp = await fetch('/api/enviar-whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: item.id,
+            chatJid: chatDestinoEl.value.trim() || item.chatJid || null
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.erro || 'Falha ao enfileirar envio');
+        }
+        botao.textContent = '✅ Enviado!';
+      } catch (err) {
+        botao.textContent = '❌ Erro';
+        alert(err.message);
+      } finally {
+        setTimeout(() => {
+          botao.disabled = false;
+          botao.textContent = textoOriginal;
+        }, 1800);
+      }
+    }
+
+    function renderizarItem(item, autoPlay = false) {
+      if (!item || !item.id || idsRenderizados.has(item.id)) return;
+      idsRenderizados.add(item.id);
+
+      if (item.chatJid && !chatDestinoEl.value.trim()) {
+        chatDestinoEl.value = item.chatJid;
+      }
+
+      const vazio = listaEl.querySelector('.vazio');
+      if (vazio) vazio.remove();
+
+      const card = document.createElement('div');
+      card.className = 'sticker-card';
+
+      const preview = document.createElement('div');
+      preview.className = 'sticker-preview';
+      preview.title = 'Clique para ouvir o som da figurinha';
+
+      const badge = document.createElement('div');
+      badge.className = 'sound-badge';
+      badge.textContent = '🔇';
+      preview.appendChild(badge);
+
+      if (item.stickerBase64) {
+        const img = document.createElement('img');
+        img.src = `data:image/webp;base64,${item.stickerBase64}`;
+        img.alt = 'Figurinha com som';
+        preview.appendChild(img);
+      }
+
+      preview.addEventListener('click', () => tocarItem(item, card, badge));
+
+      const btnZap = document.createElement('button');
+      btnZap.className = 'btn-zap';
+      btnZap.textContent = 'Mandar no WhatsApp';
+      btnZap.addEventListener('click', () => mandarParaWhatsapp(item, btnZap));
+
+      card.appendChild(preview);
+      card.appendChild(btnZap);
+      listaEl.prepend(card);
+
+      if (autoPlay && item.audioBase64) {
+        tocarItem(item, card, badge);
+      }
+    }
+
+    const es = new EventSource('/events');
+    es.addEventListener('init', (ev) => {
+      const lista = JSON.parse(ev.data || '[]');
+      lista.slice().reverse().forEach((item) => renderizarItem(item, false));
+    });
+    es.addEventListener('nova-figaudio', (ev) => {
+      const item = JSON.parse(ev.data || 'null');
+      renderizarItem(item, true);
+    });
+  </script>
+</body>
+</html>

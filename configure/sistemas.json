@@ -1,0 +1,40 @@
+{
+    "120363419698407867@g.us": {
+        "autolink": 0,
+        "autosticker": 0,
+        "bot": 1
+    },
+    "237868442243327@lid": {
+        "autolink": 1,
+        "autosticker": 0,
+        "bot": 1
+    },
+    "180057947513024@lid": {
+        "autolink": 1,
+        "autosticker": 1,
+        "bot": 1
+    },
+    "status@broadcast": {
+        "autolink": 1,
+        "autosticker": 1
+    },
+    "11961718800629@lid": {
+        "bot": 1,
+        "autolink": 1,
+        "autosticker": 1
+    },
+    "208211944677527@lid": {
+        "bot": 1,
+        "autolink": 1,
+        "autosticker": 1
+    },
+    "6404400222429@lid": {
+        "autolink": 1,
+        "autosticker": 1,
+        "bot": 1
+    },
+    "90792068673666@lid": {
+        "autolink": 1,
+        "autosticker": 1
+    }
+}
